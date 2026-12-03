@@ -185,3 +185,8 @@ playwright-report/
 
 # Phone screenshots of test runs (personal photos; kept locally, not in the repo)
 docs/Inkreel screenshots/
+
+# Screen recordings and other videos (personal photos; kept locally, not in the repo)
+*.mp4
+*.mov
+*.webm

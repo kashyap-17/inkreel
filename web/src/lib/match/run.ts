@@ -22,6 +22,7 @@ import {
 } from "@/lib/flow/flow";
 import { base64Jpeg } from "@/lib/photos/canvas";
 import { getPhoto, getVectors, kvGet, kvSet, putVector } from "@/lib/store/db";
+import { cosine, groupScenes } from "./scenes";
 import { timeBonus, tripDays } from "./time";
 
 /** Progress of matching; looking at the photos and reading the writing run at the same time. */
@@ -62,17 +63,6 @@ async function pool<T>(items: T[], concurrency: number, work: (item: T) => Promi
 const chunked = <T>(xs: T[], size: number) =>
   Array.from({ length: Math.ceil(xs.length / size) }, (_, i) => xs.slice(i * size, i * size + size));
 
-function cosine(a: ArrayLike<number>, b: ArrayLike<number>): number {
-  let dot = 0;
-  let na = 0;
-  let nb = 0;
-  for (let i = 0; i < a.length; i++) {
-    dot += a[i]! * b[i]!;
-    na += a[i]! * a[i]!;
-    nb += b[i]! * b[i]!;
-  }
-  return na && nb ? dot / Math.sqrt(na * nb) : 0;
-}
 
 /** Call 1: one vector per stack's top pick. Photos already indexed are never sent again. */
 async function indexPhotos(ids: string[], onStage: (s: Stage) => void): Promise<Map<string, Float32Array>> {
@@ -188,9 +178,11 @@ export async function runMatching(
   const { queries, fellBack, model } = searched;
 
   onStage({ kind: "match" });
-  const candidates = state.stacks
-    .filter((k) => vectors.has(k.topPick))
-    .map((k) => ({ photoId: k.topPick, stackId: k.id }));
+  const indexedStacks = state.stacks.filter((k) => vectors.has(k.topPick));
+  const { scenes, pairs } = groupScenes(
+    indexedStacks.map((k) => ({ stackId: k.id, takenAt: byId.get(k.topPick)!.takenAt, vector: vectors.get(k.topPick)! })),
+  );
+  const candidates = indexedStacks.map((k) => ({ photoId: k.topPick, stackId: k.id, scene: scenes.get(k.id)! }));
   // A photo's score for a sentence is its best match across the sentence's readings.
   const scores = queries.map((q) =>
     candidates.map((c) => {
@@ -215,6 +207,7 @@ export async function runMatching(
     verdicts: {},
     byHand: false,
     fixed: {},
+    scenePairs: pairs,
     queriesModel: model,
     searchesFellBack: fellBack,
     timings: { photosMs: indexed.ms, searchesMs: searched.ms, totalMs: since() },

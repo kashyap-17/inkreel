@@ -9,6 +9,12 @@ export const STACKING = {
   windowMinutes: 2,
   /** …and its hash is at most this many bits (of 64) from that photo's. */
   maxHashDistance: 12,
+  /**
+   * Once indexed, two stacks taken within the window whose top picks' vectors are at least this
+   * alike count as one scene, and Inkreel suggests only one of them. A first guess, set high so
+   * different shots stay apart; tune it from the scene pairs in test records.
+   */
+  minSceneSimilarity: 0.9,
 };
 
 /** "Around then" on the review screen: photos within this long either side. */
@@ -22,7 +28,10 @@ export function sortByTime<T extends { takenAt: number; fileName: string }>(phot
 type Stackable = Pick<PhotoRecord, "id" | "takenAt" | "fileName" | "hash" | "sharpness">;
 
 /** Groups near-identical consecutive shots. Stack IDs are "k1", "k2", … in time order. */
-export function buildStacks(photos: Stackable[], options = STACKING): Stack[] {
+export function buildStacks(
+  photos: Stackable[],
+  options: Pick<typeof STACKING, "windowMinutes" | "maxHashDistance"> = STACKING,
+): Stack[] {
   const windowMs = options.windowMinutes * 60_000;
   const stacks: { members: Stackable[] }[] = [];
   for (const photo of sortByTime(photos)) {

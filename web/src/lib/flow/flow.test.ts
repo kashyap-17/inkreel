@@ -280,6 +280,29 @@ describe("more photos than parts", () => {
     ]);
   });
 
+  it("doesn't suggest a near-identical shot as a part's extra photo", () => {
+    // Recorded on a phone: two stall shots a few seconds apart, separate stacks, one scene.
+    // One line, three photos wanted: the twin (p2) is left out while another scene is free.
+    const match: MatchData = {
+      sentenceIds: ["s1"],
+      candidates: [
+        { photoId: "p1", stackId: "k1", scene: "k1" },
+        { photoId: "p2", stackId: "k2", scene: "k1" },
+        { photoId: "p3", stackId: "k3", scene: "k3" },
+        { photoId: "p4", stackId: "k4", scene: "k4" },
+      ],
+      scores: [[0.6, 0.59, 0.5, 0.4]],
+      lookedFor: {},
+      verdicts: {},
+      byHand: false,
+      fixed: {},
+      notes: [],
+    };
+    expect(cardPhotoIds(proposeCards(match, 3)[0]!)).toEqual(["p1", "p3", "p4"]);
+    // Asking for every photo brings the twin in last.
+    expect(cardPhotoIds(proposeCards(match, 4)[0]!)).toEqual(["p1", "p3", "p4", "p2"]);
+  });
+
   it("changes one photo of a part, removes one, and adds one", () => {
     let s = flowReducer(oneLine(), { type: "swap", cardId: "c1", photoId: "p4", replacing: "p3" });
     expect(cardPhotoIds(s.cards[0]!)).toEqual(["p1", "p4", "p2"]);

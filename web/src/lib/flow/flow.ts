@@ -1,6 +1,6 @@
 // The flow as a typed state machine (a reducer). Steps follow docs/plan.md:
 // words (or answers → draft, writing with Inkreel) → photos → consent → matching → review → preview.
-import { chunkAndMatch, makeRangeScorer, MATCHING, type Candidate } from "@/lib/match/chunk";
+import { chunkAndMatch, makeRangeScorer, MATCHING, sceneOf, type Candidate } from "@/lib/match/chunk";
 import { buildStacks, sortByTime } from "@/lib/photos/stacks";
 import type { PhotoRecord, Stack } from "@/lib/photos/types";
 import { estimatePhotos, MAX_PHOTOS, type PhotoEstimate } from "@/lib/words/estimate";
@@ -65,6 +65,8 @@ export interface MatchData {
   fixed: Record<string, string>;
   /** Extra photos the user chose for a part, keyed the same way. */
   fixedExtras?: Record<string, string[]>;
+  /** Stacks taken close together, with how alike their top picks are (for tuning scenes). */
+  scenePairs?: [string, string, number][];
   /** Which model wrote the photo searches (Flash, or Lite as the fallback); absent if none ran. */
   queriesModel?: string;
   /** True when the searches couldn't be written and the sentences themselves were searched. */
@@ -454,7 +456,7 @@ export function stackLookup(state: Pick<FlowState, "stacks">): (photoId: string)
 
 /**
  * Chunks and matches in code. A card with the same sentences as one the user swapped keeps
- * the user's photo, and no other card takes a photo from that photo's stack.
+ * the user's photo, and no other card takes a photo from that photo's stack or scene.
  */
 export function proposeCards(
   match: MatchData,
@@ -465,6 +467,13 @@ export function proposeCards(
   const scores = match.byHand ? match.sentenceIds.map(() => []) : match.scores;
   const candidates = match.byHand ? [] : match.candidates;
   const chunks = chunkAndMatch(scores, candidates, target, breaks);
+  // Inkreel suggests one photo per scene (stacks that look nearly the same once indexed).
+  const sceneOfPhoto = new Map(candidates.map((c) => [c.photoId, sceneOf(c)]));
+  const sceneOfStack = new Map(candidates.map((c) => [c.stackId, sceneOf(c)]));
+  const stackOrScene = (photoId: string) => {
+    const stack = stackOf(photoId);
+    return sceneOfPhoto.get(photoId) ?? sceneOfStack.get(stack) ?? stack;
+  };
 
   const cards: Card[] = chunks.map((chunk, i) => {
     const sentenceIds = match.sentenceIds.slice(chunk.start, chunk.end);
@@ -483,18 +492,21 @@ export function proposeCards(
   });
 
   // A suggestion that clashes with the user's choice moves to its next alternative from a free stack.
-  const taken = new Set(cards.filter((c) => c.status === "swapped" && c.photoId).map((c) => stackOf(c.photoId!)));
+  const taken = new Set(cards.filter((c) => c.status === "swapped" && c.photoId).map((c) => stackOrScene(c.photoId!)));
   for (const card of cards) {
-    if (card.status !== "suggested" || !card.photoId || !taken.has(stackOf(card.photoId))) continue;
-    const free = card.alternatives.find((p) => !taken.has(stackOf(p)));
+    if (card.status !== "suggested" || !card.photoId || !taken.has(stackOrScene(card.photoId))) continue;
+    const free = card.alternatives.find((p) => !taken.has(stackOrScene(p)));
     card.photoId = free ?? null;
     card.alternatives = card.alternatives.filter((p) => p !== free);
-    if (free) taken.add(stackOf(free));
+    if (free) taken.add(stackOrScene(free));
   }
 
-  // More photos than parts: the user's extra choices first, then each further photo goes to the
-  // part it fits best. A part that already has photos is a little less likely to get another.
+  // More photos than parts: the user's extra choices first (kept even if they look like another
+  // photo: the user chose them), then each further photo goes to the part it fits best. A part that
+  // already has photos is a little less likely to get another. Suggestions take one photo per
+  // scene; only if the user asks for more photos than there are scenes do near-identical ones come in.
   const used = new Set(cards.flatMap((c) => cardPhotoIds(c).map(stackOf)));
+  const usedScenes = new Set(cards.flatMap((c) => cardPhotoIds(c).map(stackOrScene)));
   const count = () => cards.reduce((n, c) => n + cardPhotoIds(c).length, 0);
   const want = Math.min(target, MAX_PHOTOS);
   for (const card of cards) {
@@ -503,28 +515,33 @@ export function proposeCards(
       if (used.has(stackOf(photoId))) continue;
       card.extras.push({ photoId, status: "swapped" });
       used.add(stackOf(photoId));
+      usedScenes.add(stackOrScene(photoId));
     }
   }
   if (candidates.length) {
     const scorer = makeRangeScorer(scores, candidates.length);
     const fit = chunks.map((chunk) => scorer(chunk.start, chunk.end));
-    while (count() < want) {
-      let best: { card: Card; photoId: string; value: number } | null = null;
-      cards.forEach((card, ci) =>
-        candidates.forEach((candidate, pi) => {
-          if (used.has(stackOf(candidate.photoId))) return;
-          const value = fit[ci]![pi]! - MATCHING.spreadWeight * cardPhotoIds(card).length;
-          if (!best || value > best.value) best = { card, photoId: candidate.photoId, value };
-        }),
-      );
-      if (!best) break;
-      const { card, photoId } = best as { card: Card; photoId: string };
-      if (card.photoId) card.extras.push({ photoId, status: "suggested" });
-      else card.photoId = photoId;
-      used.add(stackOf(photoId));
+    for (const byScene of [true, false]) {
+      while (count() < want) {
+        let best: { card: Card; photoId: string; value: number } | null = null;
+        cards.forEach((card, ci) =>
+          candidates.forEach((candidate, pi) => {
+            if (used.has(stackOf(candidate.photoId))) return;
+            if (byScene && usedScenes.has(stackOrScene(candidate.photoId))) return;
+            const value = fit[ci]![pi]! - MATCHING.spreadWeight * cardPhotoIds(card).length;
+            if (!best || value > best.value) best = { card, photoId: candidate.photoId, value };
+          }),
+        );
+        if (!best) break;
+        const { card, photoId } = best as { card: Card; photoId: string };
+        if (card.photoId) card.extras.push({ photoId, status: "suggested" });
+        else card.photoId = photoId;
+        used.add(stackOf(photoId));
+        usedScenes.add(stackOrScene(photoId));
+      }
     }
   }
-  for (const card of cards) card.alternatives = card.alternatives.filter((p) => !used.has(stackOf(p)));
+  for (const card of cards) card.alternatives = card.alternatives.filter((p) => !usedScenes.has(stackOrScene(p)));
   return cards;
 }
 

@@ -4,6 +4,7 @@ import { APP_NAME } from "@/config/app";
 import { EMBED_DIMENSIONS, MODELS, PROMPT_VERSIONS } from "@/config/ai";
 import { displayClock } from "@/lib/photos/format";
 import { photoIssue } from "@/lib/photos/quality";
+import { STACKING } from "@/lib/photos/stacks";
 import { cardText, postCaption, verdictKey, type FlowAction, type FlowState } from "./flow";
 
 export const RECORD_VERSION = 1;
@@ -127,6 +128,9 @@ export function buildTestRecord(
       notes: match.notes,
       target: state.target,
       candidates: match.candidates,
+      /** Stacks taken close together and how alike their top picks are; at or above the threshold, one scene. */
+      scenePairs: match.scenePairs ?? [],
+      minSceneSimilarity: STACKING.minSceneSimilarity,
       /** scores[sentence][candidate], in the order of writing.sentences and candidates. */
       scores: match.scores.map((row) => row.map(round)),
       verdicts: match.verdicts,

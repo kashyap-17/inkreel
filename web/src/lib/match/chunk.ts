@@ -5,7 +5,12 @@
 export interface Candidate {
   photoId: string;
   stackId: string;
+  /** Stacks that look nearly the same share a scene (see `groupScenes`); absent means the stack's own. */
+  scene?: string;
 }
+
+/** The scene a candidate belongs to: at most one photo per scene in Inkreel's suggestions. */
+export const sceneOf = (c: Candidate) => c.scene ?? c.stackId;
 
 export interface ProposedChunk {
   /** Sentence indexes [start, end). */
@@ -74,7 +79,7 @@ export function chunkAndMatch(
   // crossed[j]: blank lines after sentences 0..j-1, so a chunk i..j-1 crosses crossed[j-1] - crossed[i].
   const crossed = new Int32Array(n + 1);
   for (let i = 0; i < n; i++) crossed[i + 1] = crossed[i]! + (breaks[i] ? 1 : 0);
-  const distinctStacks = new Set(candidates.map((c) => c.stackId)).size;
+  const distinctStacks = new Set(candidates.map(sceneOf)).size;
   const k = Math.max(1, Math.min(target, n, distinctStacks || n));
   const scorer = makeRangeScorer(scores, candidates.length);
 
@@ -122,16 +127,16 @@ export function chunkAndMatch(
     return ranges.map(([start, end]) => ({ start, end, photoId: null, score: 0, alternatives: [], strength: "weak" }));
   }
 
-  // Give each chunk its best photo, most confident chunks first, never two from one stack.
+  // Give each chunk its best photo, most confident chunks first, never two from one stack or scene.
   const ranked = ranges.map(([start, end]) => ({ means: scorer(start, end), order: rankCandidates(scorer, start, end) }));
   const chosen = new Array<number | null>(ranges.length).fill(null);
   const usedStacks = new Set<string>();
   const byConfidence = ranked.map((r, i) => i).sort((a, b) => ranked[b]!.means[ranked[b]!.order[0]!]! - ranked[a]!.means[ranked[a]!.order[0]!]!);
   for (const ci of byConfidence) {
-    const pick = ranked[ci]!.order.find((p) => !usedStacks.has(candidates[p]!.stackId));
+    const pick = ranked[ci]!.order.find((p) => !usedStacks.has(sceneOf(candidates[p]!)));
     if (pick === undefined) continue;
     chosen[ci] = pick;
-    usedStacks.add(candidates[pick]!.stackId);
+    usedStacks.add(sceneOf(candidates[pick]!));
   }
 
   return ranges.map(([start, end], ci) => {
@@ -141,7 +146,7 @@ export function chunkAndMatch(
       return { start, end, photoId: null, score: 0, alternatives: [], strength: "weak" as const };
     }
     const alternatives = order
-      .filter((p) => !usedStacks.has(candidates[p]!.stackId))
+      .filter((p) => !usedStacks.has(sceneOf(candidates[p]!)))
       .slice(0, MATCHING.alternatives)
       .map((p) => candidates[p]!.photoId);
     const score = means[pick]!;

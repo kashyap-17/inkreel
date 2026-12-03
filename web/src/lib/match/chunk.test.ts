@@ -55,6 +55,22 @@ describe("chunkAndMatch", () => {
     expect(new Set(stacks).size).toBe(2);
   });
 
+  it("never suggests two photos from one scene", () => {
+    // p1 and p2 are separate stacks but one scene (near-identical shots the hash missed).
+    const candidates: Candidate[] = [
+      { photoId: "p1", stackId: "a", scene: "a" },
+      { photoId: "p2", stackId: "b", scene: "a" },
+      { photoId: "p3", stackId: "c", scene: "c" },
+    ];
+    const scores = [
+      [0.9, 0.89, 0.3],
+      [0.9, 0.89, 0.2],
+    ];
+    const chunks = chunkAndMatch(scores, candidates, 2);
+    expect(chunks.map((c) => c.photoId).sort()).toEqual(["p1", "p3"]);
+    expect(chunks.flatMap((c) => c.alternatives)).not.toContain("p2");
+  });
+
   it("makes no more chunks than there are sentences or stacks", () => {
     expect(chunkAndMatch([[0.1, 0.2]], cands("a", "b"), 5)).toHaveLength(1);
     expect(chunkAndMatch([[0.1], [0.2], [0.3]], cands("a"), 3)).toHaveLength(1);
