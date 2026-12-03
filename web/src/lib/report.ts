@@ -9,6 +9,8 @@ export const PhotoReport = z.object({
   /** How many picked photos were copied before decoding, and how long that took. */
   copied: z.number().int().min(0).max(100_000).optional(),
   copyMs: z.number().int().min(0).max(10_000_000).optional(),
+  /** Of those, how many were refused at first and copied when tried again a moment later. */
+  copiedOnRetry: z.number().int().min(0).max(100_000).optional(),
   /** Milliseconds from the pick to the first photo that failed. */
   firstFailMs: z.number().int().min(0).max(10_000_000).optional(),
   /** Whether the page was in the background at any point while photos were read. */

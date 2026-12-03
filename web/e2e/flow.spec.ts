@@ -89,6 +89,53 @@ test("photos stay readable when the phone withdraws access partway through", asy
   await expect(page.getByText(/couldn’t be opened/)).toHaveCount(0);
 });
 
+test("photos the phone refuses can be picked again, and the ones already added are skipped", async ({ page }, testInfo) => {
+  // Two photos are refused on every read in the first pick (as Android does with photos still
+  // arriving from the cloud), then read fine when picked again.
+  await page.addInitScript(() => {
+    const w = window as unknown as { refuse: boolean };
+    w.refuse = true;
+    const refused = (x: unknown) => w.refuse && x instanceof File && /photo-0[12]\./.test(x.name);
+    const notReadable = () => new DOMException("The requested file could not be read", "NotReadableError");
+    const read = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = function (this: File) {
+      return refused(this) ? Promise.reject(notReadable()) : read.call(this);
+    };
+    const slice = File.prototype.slice;
+    File.prototype.slice = function (this: File, ...args: Parameters<Blob["slice"]>) {
+      return refused(this) ? new Blob([]) : slice.apply(this, args);
+    };
+    const bitmap = window.createImageBitmap.bind(window);
+    window.createImageBitmap = ((source: ImageBitmapSource, ...rest: [ImageBitmapOptions?]) =>
+      refused(source) ? Promise.reject(notReadable()) : bitmap(source, ...rest)) as typeof createImageBitmap;
+    const objectUrl = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = (obj: Blob | MediaSource) => (refused(obj) ? "data:," : objectUrl(obj));
+  });
+  // From disk, so each photo keeps its file date between picks (these have no capture time).
+  const dir = testInfo.outputPath("picked");
+  await mkdir(dir, { recursive: true });
+  const photos = await Promise.all(
+    (await goodPhotos(page, 6)).map(async (p) => {
+      const path = join(dir, p.name);
+      await writeFile(path, p.buffer);
+      return path;
+    }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: /I have writing/ }).click();
+  await page.locator("textarea").fill(WRITING);
+  await page.getByRole("button", { name: "Next: add photos" }).click();
+  await page.locator("input[type=file]").first().setInputFiles(photos);
+  await expect(page.getByText("2 photos weren’t ready yet", { exact: false })).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".summary")).toContainText("4 photos");
+
+  await page.evaluate(() => ((window as unknown as { refuse: boolean }).refuse = false));
+  await page.locator("label", { hasText: "Pick them again" }).locator("input[type=file]").setInputFiles(photos);
+  await expect(page.locator(".summary")).toContainText("6 photos");
+  await expect(page.getByText("4 photos were already added.")).toBeVisible();
+  await expect(page.getByText(/weren’t ready yet/)).toHaveCount(0);
+});
+
 test("by hand: from writing to a post, with the caption exactly as written", async ({ page }) => {
   await writeAndAddPhotos(page, (p) => goodPhotos(p, 4));
   await expect(page.locator(".summary")).toContainText("4 photos");

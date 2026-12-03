@@ -45,10 +45,22 @@ describe("copyFiles", () => {
 
   it("keeps going past files that can't be read, and hands those back as they were", async () => {
     const lost = withdrawn("b.jpg");
-    const out = await copyFiles([photo("a.jpg", "a"), lost, photo("c.jpg", "c")]);
+    const out = await copyFiles([photo("a.jpg", "a"), lost, photo("c.jpg", "c")], 8, [0, 0]);
     expect(out.map((c) => c.copied)).toEqual([true, false, true]);
     expect(out[1]!.file).toBe(lost);
     expect(out[1]!.error).toMatch(/^NotReadableError/);
     expect(await out[2]!.file.text()).toBe("c");
+  });
+
+  it("tries a refused file again after a pause, and keeps it if it can be read then", async () => {
+    const late = photo("b.jpg", "bbb");
+    const read = late.arrayBuffer.bind(late);
+    let tries = 0;
+    late.arrayBuffer = () => (++tries === 1 ? Promise.reject(new DOMException("not yet", "NotReadableError")) : read());
+    const out = await copyFiles([photo("a.jpg", "a"), late], 8, [0, 0]);
+    expect(out.map((c) => c.copied)).toEqual([true, true]);
+    expect(out[1]!.onRetry).toBe(true);
+    expect(await out[1]!.file.text()).toBe("bbb");
+    expect(tries).toBe(2);
   });
 });

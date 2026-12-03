@@ -33,17 +33,27 @@ export interface CopiedFile {
   /** The page's own copy, or the picked file itself if it couldn't be copied. */
   file: File;
   copied: boolean;
+  /** True when the first read failed and a later one worked. */
+  onRetry?: boolean;
   error?: string;
 }
+
+/** Pauses before reading a refused file again: a photo still arriving from the cloud may be readable a moment later. */
+export const COPY_RETRY_MS = [1000, 3000];
+
+const describeError = (e: unknown) => (e instanceof Error ? `${e.name}: ${e.message}` : String(e)).slice(0, 300);
+const copyOf = async (file: File) =>
+  new File([await file.arrayBuffer()], file.name, { type: file.type, lastModified: file.lastModified });
 
 /**
  * Copies every picked file's bytes into a file the page owns, as soon as they're picked. Some
  * phones withdraw access to picked photos a few seconds in, before the slower decoding reaches
  * them; the copies stay readable. Name, type and date are kept (the screenshot check and the
- * time fallback read them). A file that can't be copied is returned as it was, so it still gets
+ * time fallback read them). Files the phone refuses are tried again after short pauses, once
+ * the rest are copied. A file that still can't be copied is returned as it was, so it still gets
  * the usual attempts to open it.
  */
-export async function copyFiles(files: File[], parallel = 8): Promise<CopiedFile[]> {
+export async function copyFiles(files: File[], parallel = 8, retryMs = COPY_RETRY_MS): Promise<CopiedFile[]> {
   const out: CopiedFile[] = new Array(files.length);
   let next = 0;
   const worker = async () => {
@@ -51,14 +61,25 @@ export async function copyFiles(files: File[], parallel = 8): Promise<CopiedFile
       const i = next++;
       const file = files[i]!;
       try {
-        const bytes = await file.arrayBuffer();
-        out[i] = { file: new File([bytes], file.name, { type: file.type, lastModified: file.lastModified }), copied: true };
+        out[i] = { file: await copyOf(file), copied: true };
       } catch (e) {
-        const error = (e instanceof Error ? `${e.name}: ${e.message}` : String(e)).slice(0, 300);
-        out[i] = { file, copied: false, error };
+        out[i] = { file, copied: false, error: describeError(e) };
       }
     }
   };
   await Promise.all(Array.from({ length: Math.min(parallel, files.length) }, worker));
+
+  for (const wait of retryMs) {
+    const refused = out.flatMap((c, i) => (c.copied ? [] : [i]));
+    if (refused.length === 0) break;
+    await new Promise((r) => setTimeout(r, wait));
+    for (const i of refused) {
+      try {
+        out[i] = { file: await copyOf(files[i]!), copied: true, onRetry: true };
+      } catch (e) {
+        out[i] = { ...out[i]!, error: describeError(e) };
+      }
+    }
+  }
   return out;
 }

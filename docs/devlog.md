@@ -239,6 +239,13 @@ Meaningful AI use during the build: what was asked, what was decided, what chang
 - **Mistake:** a search-and-replace matched a comment instead of a heading and deleted most of the report source; rebuilt from the session and recounted. Work is now committed as it goes.
 - **Kept out of the repo:** the report PDF and its figure images (personal photos).
 
+## 3 Dec 2026: look-alike photos, and photos the phone refuses
+
+- **Owner's phone recording (1 Dec):** with 4 photos for 2 drafted lines, one line got two shots of the same stalls taken seconds apart, and the other two near-identical mug shots. Separately, 4 of 22 picked photos were left out with `NotReadableError` during the copy made at pick time; picking them again worked.
+- **Look-alikes:** handheld shots shift enough to miss the stacking hash, and the extra-photos pass compared photos only with the writing, never with each other. Built the half of stacking `decisions.md` already described: once indexed, stacks taken within 2 minutes whose top picks are at least 0.9 alike form one scene, and suggestions take one photo per scene. 0.9 is a guess; test records now list every close pair's similarity.
+- **Refused photos:** Chrome refuses a picked file for good once it changes on disk (reproduced on 16 Nov), which fits a photo still downloading from the cloud when picked. Not established on the phone. Changed: a refused file is read again after 1 s and 3 s (the report counts how many that saves, which settles whether the refusal is ever temporary); what's still refused gets "N photos weren't ready yet" with a "Pick them again" button, and photos already added are skipped.
+- **Checked:** 126 unit tests, 16 browser tests (new: two photos refused on the first pick come in on the second, the other four are skipped as already added).
+
 ## Where things stand (16 Nov 2026)
 
 **Done:** the core loop for "I have writing", end to end and deployed: words with a live photo estimate → photos (working copies, stacks) → consent → matching with reasons → review (swap, move a line, caption only, fewer/more, undo) → preview (change a photo, share, copy). The draft is saved on the device. Tested once on the owner's phone with a real trip. Write with Inkreel (answers → draft traced to them → the same flow) built 16 Nov, not yet tested by the owner.

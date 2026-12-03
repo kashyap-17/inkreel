@@ -49,6 +49,7 @@ export function PhotoStep({ state, dispatch }: { state: FlowState; dispatch: (a:
     const start = performance.now();
     const since = () => Math.round(performance.now() - start);
     let copied = 0;
+    let copiedOnRetry = 0;
     let copyMs = 0;
     let firstFailMs: number | undefined;
     let hidden = document.hidden;
@@ -66,6 +67,7 @@ export function PhotoStep({ state, dispatch }: { state: FlowState; dispatch: (a:
         picked: images.length,
         added: added.length,
         copied,
+        copiedOnRetry,
         copyMs,
         firstFailMs,
         hidden,
@@ -79,6 +81,7 @@ export function PhotoStep({ state, dispatch }: { state: FlowState; dispatch: (a:
       const loading = import("@/lib/photos/prepare");
       const copies: (CopiedFile | undefined)[] = await copyFiles(images);
       copied = copies.filter((c) => c?.copied).length;
+      copiedOnRetry = copies.filter((c) => c?.onRetry).length;
       copyMs = since();
       const { preparePhoto } = await loading;
       let repeats = 0;
@@ -204,7 +207,7 @@ export function PhotoStep({ state, dispatch }: { state: FlowState; dispatch: (a:
         )}
         {status.kind === "done" && status.failures.length > 0 && (
           <>
-            <Failures failures={status.failures} />
+            <Failures failures={status.failures} onPick={(f) => onPick(f, false)} />
             {tester && <TestRecordLink state={state} />}
           </>
         )}
@@ -372,18 +375,35 @@ function PickButton({
   );
 }
 
+/** The phone refused to hand the file over (it can work when picked again), as opposed to a photo the browser can't open. */
+const refused = (f: PhotoFailure) => /NotReadableError/.test(f.reason);
+
 /** What couldn't be opened and why, so the cause is visible (and can be sent with feedback). */
-function Failures({ failures }: { failures: PhotoFailure[] }) {
+function Failures({ failures, onPick }: { failures: PhotoFailure[]; onPick: (files: FileList | null) => Promise<void> }) {
   const tester = useTester();
-  const heic = failures.filter((f) => f.format === "heic").length;
+  const notReady = failures.filter(refused).length;
+  const heic = failures.filter((f) => !refused(f) && f.format === "heic").length;
+  const other = failures.length - notReady;
   return (
     <div className="warn">
-      <p>
-        {plural(failures.length, "photo", "photos")} couldn’t be opened in this browser, so{" "}
-        {failures.length === 1 ? "it was" : "they were"} left out.
-        {heic > 0 &&
-          ` ${heic === failures.length ? (heic === 1 ? "It’s" : "They’re all") : `${heic} are`} HEIC photos, which this browser can’t open yet.`}
-      </p>
+      {notReady > 0 && (
+        <>
+          <p>
+            {plural(notReady, "photo wasn’t", "photos weren’t")} ready yet, so {notReady === 1 ? "it was" : "they were"}{" "}
+            left out. This happens with photos still arriving from the cloud, and picking them again usually works.
+          </p>
+          <PickButton label="Pick them again" onPick={onPick} />
+          <p className="small">Pick the same photos as before: the ones already added are skipped.</p>
+        </>
+      )}
+      {other > 0 && (
+        <p>
+          {plural(other, "photo", "photos")} couldn’t be opened in this browser, so {other === 1 ? "it was" : "they were"}{" "}
+          left out.
+          {heic > 0 &&
+            ` ${heic === other ? (heic === 1 ? "It’s" : "They’re all") : `${heic} are`} HEIC photos, which this browser can’t open yet.`}
+        </p>
+      )}
       <p className="small">{REPORT_NOTE}</p>
       {tester && (
         <details>
