@@ -34,6 +34,28 @@ describe("groupScenes", () => {
   });
 });
 
+describe("groupScenes on similarities measured on a phone (3 Dec)", () => {
+  // Unit vectors at a given cosine to [1, 0].
+  const alike = (c: number) => [c, Math.sqrt(1 - c * c)];
+  it("joins the mug pair (0.886) and the near-miss (0.892), keeps different shots (0.810) apart", () => {
+    const { scenes } = groupScenes([
+      { stackId: "mug1", takenAt: 0, vector: [1, 0] },
+      { stackId: "mug2", takenAt: 9_000, vector: alike(0.8858) },
+    ]);
+    expect(scenes.get("mug2")).toBe("mug1");
+    const near = groupScenes([
+      { stackId: "a", takenAt: 0, vector: [1, 0] },
+      { stackId: "b", takenAt: 20_000, vector: alike(0.8916) },
+    ]);
+    expect(near.scenes.get("b")).toBe("a");
+    const apart = groupScenes([
+      { stackId: "x", takenAt: 0, vector: [1, 0] },
+      { stackId: "y", takenAt: 6_000, vector: alike(0.8103) },
+    ]);
+    expect(apart.scenes.get("y")).toBe("y");
+  });
+});
+
 describe("cosine", () => {
   it("is 1 for the same direction and 0 for a zero vector", () => {
     expect(cosine([2, 0], [5, 0])).toBeCloseTo(1);

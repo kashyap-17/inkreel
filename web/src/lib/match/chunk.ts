@@ -7,6 +7,8 @@ export interface Candidate {
   stackId: string;
   /** Stacks that look nearly the same share a scene (see `groupScenes`); absent means the stack's own. */
   scene?: string;
+  /** When the photo was taken (ms); lets a part's extra photos come from another moment. */
+  takenAt?: number;
 }
 
 /** The scene a candidate belongs to: at most one photo per scene in Inkreel's suggestions. */

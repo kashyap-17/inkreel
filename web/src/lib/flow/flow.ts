@@ -1,7 +1,7 @@
 // The flow as a typed state machine (a reducer). Steps follow docs/plan.md:
 // words (or answers → draft, writing with Inkreel) → photos → consent → matching → review → preview.
 import { chunkAndMatch, makeRangeScorer, MATCHING, sceneOf, type Candidate } from "@/lib/match/chunk";
-import { buildStacks, sortByTime } from "@/lib/photos/stacks";
+import { buildStacks, sortByTime, STACKING } from "@/lib/photos/stacks";
 import type { PhotoRecord, Stack } from "@/lib/photos/types";
 import { estimatePhotos, MAX_PHOTOS, type PhotoEstimate } from "@/lib/words/estimate";
 import { draftText, emptyAnswers, type Answers, type DraftLine, type SectionKey } from "@/lib/words/draft";
@@ -504,7 +504,9 @@ export function proposeCards(
   // More photos than parts: the user's extra choices first (kept even if they look like another
   // photo: the user chose them), then each further photo goes to the part it fits best. A part that
   // already has photos is a little less likely to get another. Suggestions take one photo per
-  // scene; only if the user asks for more photos than there are scenes do near-identical ones come in.
+  // scene, and a part's further photos come from another moment (more than the stacking window
+  // from its other photos) while there are any; only if the user asks for more photos than that
+  // allows do photos from the same moment, then near-identical ones, come in.
   const used = new Set(cards.flatMap((c) => cardPhotoIds(c).map(stackOf)));
   const usedScenes = new Set(cards.flatMap((c) => cardPhotoIds(c).map(stackOrScene)));
   const count = () => cards.reduce((n, c) => n + cardPhotoIds(c).length, 0);
@@ -521,13 +523,23 @@ export function proposeCards(
   if (candidates.length) {
     const scorer = makeRangeScorer(scores, candidates.length);
     const fit = chunks.map((chunk) => scorer(chunk.start, chunk.end));
-    for (const byScene of [true, false]) {
+    const takenAt = new Map(candidates.map((c) => [c.photoId, c.takenAt]));
+    const windowMs = STACKING.windowMinutes * 60_000;
+    const sameMoment = (card: Card, photoId: string) => {
+      const t = takenAt.get(photoId);
+      return t !== undefined && cardPhotoIds(card).some((p) => {
+        const u = takenAt.get(p);
+        return u !== undefined && Math.abs(u - t) <= windowMs;
+      });
+    };
+    for (const [byScene, byMoment] of [[true, true], [true, false], [false, false]]) {
       while (count() < want) {
         let best: { card: Card; photoId: string; value: number } | null = null;
         cards.forEach((card, ci) =>
           candidates.forEach((candidate, pi) => {
             if (used.has(stackOf(candidate.photoId))) return;
             if (byScene && usedScenes.has(stackOrScene(candidate.photoId))) return;
+            if (byMoment && sameMoment(card, candidate.photoId)) return;
             const value = fit[ci]![pi]! - MATCHING.spreadWeight * cardPhotoIds(card).length;
             if (!best || value > best.value) best = { card, photoId: candidate.photoId, value };
           }),

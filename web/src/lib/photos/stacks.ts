@@ -11,10 +11,11 @@ export const STACKING = {
   maxHashDistance: 12,
   /**
    * Once indexed, two stacks taken within the window whose top picks' vectors are at least this
-   * alike count as one scene, and Inkreel suggests only one of them. A first guess, set high so
-   * different shots stay apart; tune it from the scene pairs in test records.
+   * alike count as one scene, and Inkreel suggests only one of them. From the owner's phone runs
+   * (3 Dec): two shots of the same mug 9 s apart scored 0.886 and a near-identical pair 0.892,
+   * while different shots taken within the window scored at most 0.81.
    */
-  minSceneSimilarity: 0.9,
+  minSceneSimilarity: 0.85,
 };
 
 /** "Around then" on the review screen: photos within this long either side. */

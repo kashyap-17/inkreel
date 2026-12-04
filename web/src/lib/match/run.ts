@@ -182,7 +182,12 @@ export async function runMatching(
   const { scenes, pairs } = groupScenes(
     indexedStacks.map((k) => ({ stackId: k.id, takenAt: byId.get(k.topPick)!.takenAt, vector: vectors.get(k.topPick)! })),
   );
-  const candidates = indexedStacks.map((k) => ({ photoId: k.topPick, stackId: k.id, scene: scenes.get(k.id)! }));
+  const candidates = indexedStacks.map((k) => ({
+    photoId: k.topPick,
+    stackId: k.id,
+    scene: scenes.get(k.id)!,
+    takenAt: byId.get(k.topPick)!.takenAt,
+  }));
   // A photo's score for a sentence is its best match across the sentence's readings.
   const scores = queries.map((q) =>
     candidates.map((c) => {

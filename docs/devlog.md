@@ -246,6 +246,12 @@ Meaningful AI use during the build: what was asked, what was decided, what chang
 - **Refused photos:** Chrome refuses a picked file for good once it changes on disk (reproduced on 16 Nov), which fits a photo still downloading from the cloud when picked. Not established on the phone. Changed: a refused file is read again after 1 s and 3 s (the report counts how many that saves, which settles whether the refusal is ever temporary); what's still refused gets "N photos weren't ready yet" with a "Pick them again" button, and photos already added are skipped.
 - **Checked:** 126 unit tests, 16 browser tests (new: two photos refused on the first pick come in on the second, the other four are skipped as already added).
 
+## 4 Dec 2026: look-alike threshold tuned from a phone run
+
+- **Owner's phone run (3 Dec, Birmingham, 19 photos, 3 lines):** the first line still got two mug shots taken 9 s apart. The test record showed the fixed build ran: the pair scored 0.886, just under the 0.9 scene threshold. Pairs that did form scenes scored 0.93–0.95; the closest miss 0.892; different shots within the window at most 0.81. The hash caught none of them.
+- **Changed (owner's call between 0.85 and 0.80):** threshold 0.85, and a part's extra photos prefer another moment (more than 2 minutes from its other photos), falling back to the same moment and then to look-alikes only when more photos are asked for than that allows. Candidates now carry the time taken.
+- **Checked:** 128 unit tests (new: the measured similarities either side of the threshold; the mug pair giving way to a photo from another moment), 16 browser tests.
+
 ## Where things stand (16 Nov 2026)
 
 **Done:** the core loop for "I have writing", end to end and deployed: words with a live photo estimate → photos (working copies, stacks) → consent → matching with reasons → review (swap, move a line, caption only, fewer/more, undo) → preview (change a photo, share, copy). The draft is saved on the device. Tested once on the owner's phone with a real trip. Write with Inkreel (answers → draft traced to them → the same flow) built 16 Nov, not yet tested by the owner.

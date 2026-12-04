@@ -303,6 +303,29 @@ describe("more photos than parts", () => {
     expect(cardPhotoIds(proposeCards(match, 4)[0]!)).toEqual(["p1", "p3", "p4", "p2"]);
   });
 
+  it("takes a part's extra photo from another moment while there is one", () => {
+    // Recorded on a phone (3 Dec): a line got two mug shots 9 s apart (17:19:53 and 17:20:02),
+    // 0.886 alike, so not one scene. The second photo now comes from another moment.
+    const at = (h: number, m: number, sec: number) => Date.UTC(2026, 10, 29, h, m, sec);
+    const match: MatchData = {
+      sentenceIds: ["s1"],
+      candidates: [
+        { photoId: "mug1", stackId: "k1", scene: "k1", takenAt: at(17, 19, 53) },
+        { photoId: "mug2", stackId: "k2", scene: "k2", takenAt: at(17, 20, 2) },
+        { photoId: "tree", stackId: "k3", scene: "k3", takenAt: at(17, 9, 50) },
+      ],
+      scores: [[0.62, 0.61, 0.55]],
+      lookedFor: {},
+      verdicts: {},
+      byHand: false,
+      fixed: {},
+      notes: [],
+    };
+    expect(cardPhotoIds(proposeCards(match, 2)[0]!)).toEqual(["mug1", "tree"]);
+    // Asking for every photo still brings the same-moment shot in, last.
+    expect(cardPhotoIds(proposeCards(match, 3)[0]!)).toEqual(["mug1", "tree", "mug2"]);
+  });
+
   it("changes one photo of a part, removes one, and adds one", () => {
     let s = flowReducer(oneLine(), { type: "swap", cardId: "c1", photoId: "p4", replacing: "p3" });
     expect(cardPhotoIds(s.cards[0]!)).toEqual(["p1", "p4", "p2"]);
