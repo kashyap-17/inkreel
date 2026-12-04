@@ -4,7 +4,7 @@
 
 Inkreel turns a camera roll full of photos into posts worth sharing, without losing what made them yours. You write first, in your own words or as a few rough thoughts, and Inkreel finds the photos in your album that go with them, with a short reason for each, then gives you a carousel and caption ready to post.
 
-*README prose: about 1,930 words, tables included (code, setup commands and commit links not counted).*
+*README prose: about 1,990 words, tables included (code, setup commands and commit links not counted).*
 
 ## Project status
 
@@ -98,6 +98,7 @@ The significant changes, why they were made, and what was checked. The full log 
 | 16–17 Nov | Draft prompt, versions 2 to 11 | I rejected drafts that listed my answers back and set the new direction: thoughts as hints, places as hashtags, sources on every line | Each version run on the same answer sets; outputs in `web/experiments/` | [ed8ba69](https://github.com/kashyap-17/inkreel/commit/ed8ba69), [12b245d](https://github.com/kashyap-17/inkreel/commit/12b245d), [bcd2136](https://github.com/kashyap-17/inkreel/commit/bcd2136), [4ea2457](https://github.com/kashyap-17/inkreel/commit/4ea2457) |
 | 17 Nov | Backup requests for photo indexing | My phone test: matching stalled at "23 of 29" on one hung request | Unit tests for backups; real matching in 23 s | [ab2f3bc](https://github.com/kashyap-17/inkreel/commit/ab2f3bc) |
 | 17 Nov | Flow and architecture diagrams as built | The plan's diagrams were out of date | Checked against the code | [df1b5a9](https://github.com/kashyap-17/inkreel/commit/df1b5a9) |
+| 3–4 Dec | Look-alike shots taken seconds apart count as one scene; photos the phone refuses are retried and can be picked again | My phone recording: one line got two near-identical shots, and 4 of 22 photos were refused; the next run's test record showed the first threshold (0.9) was just too high, and I chose 0.85 | 128 unit tests, 16 browser tests; thresholds from similarities measured on my phone | [9d71836](https://github.com/kashyap-17/inkreel/commit/9d71836), [7236381](https://github.com/kashyap-17/inkreel/commit/7236381), [a55bb10](https://github.com/kashyap-17/inkreel/commit/a55bb10) |
 
 ## AI assistance
 
