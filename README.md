@@ -2,136 +2,148 @@
 
 **Your camera roll, your story.**
 
-Inkreel turns a camera roll full of photos into posts worth sharing, without losing what made them yours. You write first, in your own words or as a few rough thoughts, and Inkreel finds the photos in your album that go with them, with a short reason for each, then gives you a carousel and caption ready to post.
+Write a few lines about your photos, or a whole poem. Inkreel finds the photo in your album that fits each line, tells you why it picked it, and gives you a carousel and caption ready to post. Your words are never reworded, and anything the AI writes is marked.
 
-*README prose: about 1,990 words, tables included (code, setup commands and commit links not counted).*
+<p align="center">
+  <img src="docs/images/02-your-words.jpg" width="200" alt="Your words: a short poem typed into Inkreel">
+  <img src="docs/images/03-matches.jpg" width="200" alt="Your matches: each line with the photo Inkreel picked and a one-line reason">
+  <img src="docs/images/04-swap.jpg" width="200" alt="Choose another photo: Inkreel's next picks with reasons, photos from around then, and the rest of the album">
+  <img src="docs/images/05-post.jpg" width="200" alt="Your post: the carousel in the order of the writing, with the caption">
+</p>
+<p align="center"><sub>Real runs on an Android phone with my own photos: write → matches with reasons → swap any photo → post.</sub></p>
 
-## Project status
+**Try it:** deploy your own copy with your own free Gemini key in a couple of minutes (below), or message me for an invite code to the live app.
 
-**Works, and is deployed** (tested on an Android phone with real photos):
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fkashyap-17%2Finkreel&root-directory=web&project-name=inkreel&env=GEMINI_API_KEY,INVITE_CODE&envDescription=GEMINI_API_KEY%3A%20your%20key%20from%20Google%20AI%20Studio.%20INVITE_CODE%3A%20a%20long%20code%20you%20choose%3B%20you%20enter%20it%20on%20the%20start%20screen.&envLink=https%3A%2F%2Faistudio.google.com%2Fapikey)
 
-- **I have writing:** paste or type anything. Your words are never changed: Inkreel splits them into parts in code, and the caption is your writing exactly as typed.
-- **Write with Inkreel:** jot a few words under four labels (a moment, a place or thing, how it felt, anything else). Gemini drafts 2–4 lines from them, with named places as hashtags. Each line shows which thoughts it came from, your own words are highlighted, and you can edit, drop or redraft any line.
-- **Matching:** an LLM turns each line into photo searches, image embeddings score your photos, code splits the writing and picks a photo for each part, and the LLM checks each pick and writes a short reason.
-- **Review and share:** swap, add or remove photos, move a line, change the number of photos, undo; then a 4:5 carousel and caption, shared through the phone's share sheet.
-- **On the phone:** photos are read, copied, checked for blur and exposure, and near-identical shots stacked, all in the browser. Nothing leaves the phone until you consent, and then only small copies without location.
-- **Failure paths:** backup requests when the AI hangs or is busy, a progress bar that always moves, "match by hand" when you decline consent, and weak matches flagged.
+## Why
 
-**Simulated:** the browser tests answer for the server with staged replies (busy, slow, rejected), so failure paths can be replayed without Gemini.
+Most AI photo tools start from the photos and write the words for you. The result rarely sounds like you, and if you already know what you want to say, you still have to dig through the album yourself. Inkreel works the other way round: your words first, then the photos that fit them.
+
+## What it does
+
+<p align="center">
+  <img src="docs/images/01-start.jpg" width="190" alt="Start screen with two choices: I have writing, and Write with Inkreel">
+  <img src="docs/images/06-answers.jpg" width="190" alt="Write with Inkreel: four short prompts answered with a few words each">
+  <img src="docs/images/07-lines.jpg" width="190" alt="Drafted lines, each showing which of your thoughts it came from, with your own words highlighted">
+  <img src="docs/images/08-consent.jpg" width="190" alt="Before anything is sent: what goes to Google's Gemini, and a match-by-hand option">
+</p>
+
+- **Two ways in.** *I have writing:* paste anything, and the caption is your text exactly as typed. *Write with Inkreel:* jot a few words under four prompts (a moment, a place or thing, how it felt, anything else); the AI drafts 2–4 lines, each showing which of your thoughts it came from, with your own words highlighted. Edit, drop or redraft any line.
+- **A photo for each part of your writing,** with a short reason for every pick. A post never repeats a shot: near-identical photos taken seconds apart count as one scene.
+- **Change anything.** Swap a photo (Inkreel's next picks, photos from around the same time, or anything else), add or remove photos, move a line, undo.
+- **Share.** A 4:5 carousel and caption, through the phone's share sheet.
+- **Private by default.** Photos are read, checked and grouped in the browser. Nothing leaves the phone until you agree, and then only small copies with location and camera details removed. The server keeps nothing.
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph Phone["Phone browser"]
+    W[Your writing] --> S[Sentences, split in code]
+    P[Your photos] --> PP[EXIF, blur and exposure checks,<br/>perceptual hashes, stacks]
+    M[Matching in code:<br/>cosine scores, time hints,<br/>one photo per part]
+  end
+  subgraph Server["Next.js API routes on Vercel (stateless)"]
+    Q[Search phrases<br/>Gemini 3.5 Flash-Lite]
+    E[Embeddings<br/>Gemini Embedding 2]
+    C[Check each pick, write the reason<br/>Gemini 3.5 Flash-Lite]
+  end
+  S --> Q --> E
+  PP -->|small copies, after consent| E
+  E --> M --> C --> R[Matches with reasons]
+```
+
+1. **The writing becomes photo searches.** An LLM rewrites each sentence into up to three phrases describing what a camera would actually see.
+2. **Photos and phrases go into one embedding space.** Each photo is embedded once, as an image, and saved on the phone, so editing a line only re-runs that line's searches.
+3. **Code does the choosing.** It scores every photo against every phrase, decides where the writing breaks between photos (keeping stanzas together where it can), and picks one photo per part, at most one per stack of look-alikes.
+4. **The LLM checks and explains.** It sees only the chosen photos, confirms each fits, and writes a one-line reason. When nothing fits, the card says "No strong match" rather than pretending.
+
+Stack: Next.js 16, React 19, TypeScript, plain CSS · Zod schemas shared by browser and server · exifr and canvas for the photo pipeline · IndexedDB for the draft · `@google/genai` · Vitest and Playwright · Vercel.
+
+## Engineering decisions
+
+The full list, with reasons and alternatives, is in [docs/decisions.md](docs/decisions.md).
+
+| Decision | Why | Evidence |
+|---|---|---|
+| **Match by search, not by describing every photo** | Captioning every photo with an LLM costs more with every photo and every query. Embedding each photo once and searching scales to any album size. The LLM only sees the few photos it checks. | Research on text-to-image retrieval; works the same for 23 photos or 500 ([f6cbf9c](https://github.com/kashyap-17/inkreel/commit/f6cbf9c)) |
+| **Split the writing in code, never with the LLM** | An LLM that splits text can quietly change it. Splitting only at sentence breaks guarantees the caption is the person's text exactly. | Unit tests on sentence splitting; a couplet split mid-stanza in the first phone test led to a stanza rule ([d890f0c](https://github.com/kashyap-17/inkreel/commit/d890f0c), [9b932e2](https://github.com/kashyap-17/inkreel/commit/9b932e2)) |
+| **Flash-Lite over Flash, with backup requests** | On a busy free API, Flash took 25 s or more and sometimes hung. Lite answers in 1.5–3.5 s. A second request goes out if the first is slow. | Matching took ~10 minutes while Gemini was busy; after the change, 7–23 s on the phone ([8f688ba](https://github.com/kashyap-17/inkreel/commit/8f688ba), [ab2f3bc](https://github.com/kashyap-17/inkreel/commit/ab2f3bc)) |
+| **Copy picked photos before decoding them** | Android withdrew file access partway through reading a large pick. | Reproduced in Chrome: 4 of 30 photos read before, 30 of 30 after ([9bf8ede](https://github.com/kashyap-17/inkreel/commit/9bf8ede), [7236381](https://github.com/kashyap-17/inkreel/commit/7236381)) |
+| **One photo per scene** | Shots taken seconds apart are stacked by time and perceptual hash; after indexing, stacks whose embeddings are ≥ 0.85 similar count as one scene. | A phone run gave one line two near-identical shots; the next run's similarities showed 0.9 was too strict ([9d71836](https://github.com/kashyap-17/inkreel/commit/9d71836), [a55bb10](https://github.com/kashyap-17/inkreel/commit/a55bb10)) |
+| **Drafts treat your thoughts as hints, and show their sources** | Early prompts listed the answers back; later ones invented small facts. Each line now shows which thoughts it came from, and named places become hashtags. | Prompt versions 2 to 11 run on the same answer sets, every output kept in [web/experiments/](web/experiments/) |
+
+## Testing
+
+- **128 unit tests** (Vitest): sentence splitting, chunking, stacks and scenes, time hints, EXIF and photo quality, the flow reducer, drafted-line checks, Gemini calls and backups.
+- **18 browser tests** (Playwright, real Chrome) run the whole flow with staged server replies: busy, slow and rejected AI calls, photos that fail to open, a reload mid-flow. Two of them call Gemini live.
+- **Phone runs** on the live app with my own albums, with tester mode sending a record of each session to the server log. Across three London runs I kept 13 of Inkreel's 15 picks.
+
+<p align="center">
+  <img src="docs/images/09-ai-busy.jpg" width="260" alt="Finding your matches: the AI is busy, trying again in 6 s, while the bar keeps moving">
+  <img src="docs/images/10-no-strong-match.jpg" width="200" alt="A browser test with staged test images: a part marked No strong match">
+</p>
+<p align="center"><sub>Failure paths in the browser tests: the AI is busy, and no photo fits.</sub></p>
+
+How to repeat it: [docs/testing.md](docs/testing.md).
+
+## Built with an AI coding agent
+
+I built Inkreel with [Claude Code](https://claude.com/claude-code). I set the direction, made the product and design decisions, and tested every significant change on my phone; Claude Code wrote most of the code, tests and prompt experiments from my instructions, and I reviewed and corrected them. Gemini is the model inside the app.
+
+A few of my calls that changed the build:
+
+- Words first. A proposal to ask questions next to each group of photos made the flow photo-first again; I rejected it.
+- Matching by search, an LLM writing photo searches for an embedding model, was my idea.
+- I rejected draft prompts 2 to 8, which listed my answers back, and set the direction for 9 to 11.
+- Every prompt experiment is kept with its output, so a prompt change can be compared on the same inputs.
+
+The dated record of changes, whose call each was and how it was checked: [docs/development-record.md](docs/development-record.md). The working log: [docs/devlog.md](docs/devlog.md).
+
+## Status
+
+**Works and is deployed:** both writing modes, matching with reasons, swapping and editing, the carousel and caption, sharing, and the failure paths above. Tested on Android in Chrome.
 
 **Not finished:**
 
-- Text on the images, rather than only in the caption.
-- Keeping your swapped photos when you add more photos after matching (everything is matched again now).
-- Converting HEIC photos that the browser can't open.
-- Testing so far is qualitative, on my own photos and writing; there are no metrics yet. A study of match quality and ownership with other people is planned.
-- Not planned for now: a third mode with AI lines suggested inside your own writing. Write with Inkreel, with every line editable, covers most of that need.
-- Known limits: Google's models are sometimes overloaded, and the drafting model still invents small details in some drafts.
+- Text on the images (the words go in the caption for now).
+- Converting HEIC photos the browser can't open, so iPhone photos may fail.
+- Keeping swapped photos when more photos are added after matching.
+- Testing with other people. So far it has one user, who built it.
 
-## Technology stack
+**Known limits:** Google's models are sometimes overloaded, and drafted lines still invent small details now and then.
 
-| Part | Technology | What it does |
-|---|---|---|
-| App | Next.js 16 (App Router), React 19, TypeScript, plain CSS | The screens, and the small server routes that call the AI |
-| Hosting | Vercel | Builds every push to `main`; holds the API key |
-| Flow | A typed reducer | Steps, edits and undo, saved on the device (IndexedDB) |
-| Photos | exifr, canvas | Capture times; working copies, sharpness, exposure, perceptual hashes |
-| Checks | Zod | Every request and reply validated, in the browser and on the server |
-| AI SDK | `@google/genai` | Calls to Gemini with structured (JSON) output |
-| Embeddings | Gemini Embedding 2 | Photos and search phrases into vectors, compared in code |
-| LLM | Gemini 3.5 Flash-Lite | Search phrases per line; checking each match and writing its reason; drafting lines |
-| LLM (off) | Gemini 3.6 Flash | Drafting, behind one switch in `web/src/config/ai.ts`; slower and often busy in tests |
-| Tests | Vitest, Playwright | 119 unit tests; 17 browser tests in real Chrome (2 of them call Gemini) |
+## Run it yourself
 
-Still undecided: whether photo embeddings move to an on-phone model, for privacy; the scoring weights; Flash or Lite for the photo searches; tracing for testers (Langfuse is planned).
+You need a Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey); the free tier is enough to try it. Never commit the key.
 
-## Running or inspecting the work
+**On Vercel:** use the Deploy button above. It forks the repo, sets the root directory to `web`, and asks for two values: `GEMINI_API_KEY`, and `INVITE_CODE`, a long code you choose and then enter on the start screen. Without `INVITE_CODE`, the deployed server refuses every AI call, so a public address can't use up your key.
 
-**Live app:** [inkreel-eight.vercel.app](https://inkreel-eight.vercel.app). It asks for an invite code, which isn't published, so the deployed app can't be used up by visitors. To try Inkreel, run your own copy with your own key (below).
-
-**Inspect without any key.** The browser tests run the whole flow in Chrome with staged server answers; nothing is sent to Gemini.
+**On your computer** (Node 26, see `web/.nvmrc`):
 
 ```sh
 cd web
-npm ci                  # Node 26 (see web/.nvmrc)
-npm run check           # type check, lint, 119 unit tests
-npm run test:browser    # the whole flow in Chrome; see docs/testing.md
-```
-
-**Run it on your computer.** You need your own Gemini API key, from [Google AI Studio](https://aistudio.google.com/apikey). Never commit it.
-
-```sh
-cd web
-cp .env.example .env    # then set GEMINI_API_KEY in .env
+npm ci
+cp .env.example .env    # then set GEMINI_API_KEY
 npm run dev             # http://localhost:3000
 npm run dev:phone       # also reachable from a phone on the same Wi-Fi
 ```
 
-**Run your own copy on Vercel.**
+**Checks without any key:**
 
-1. Fork this repository.
-2. In Vercel, add a new project from your fork and set its **Root Directory** to `web`.
-3. Add two environment variables: `GEMINI_API_KEY` (your key) and `INVITE_CODE` (a long code you choose). Without `INVITE_CODE`, the deployed server refuses every AI call, so a public address can't use up your key.
-4. Deploy, open the address, and enter your invite code on the start screen.
+```sh
+npm run check           # typecheck, lint, unit tests
+npm run test:browser    # the whole flow in Chrome with staged server replies
+```
 
-Which model each call uses is set in `web/src/config/ai.ts`.
+Which model each call uses is set in `web/src/config/ai.ts`; prompts are in `web/src/server/prompts/`, versioned.
 
-**Replay a prompt experiment** (uses your key): `npm run experiment -- experiments/drafts/v11-line-sources.exp.ts`. See `web/experiments/README.md`.
+## Repository
 
-## Development record
-
-The significant changes, why they were made, and what was checked. The full log is `docs/devlog.md`; each decision and its reasons are in `docs/decisions.md`.
-
-| Date | Change | Why, and whose call | Checked | Commits |
-|---|---|---|---|---|
-| 7 Nov | Plan, decisions, first build | A words-first flow; most work on the phone; one small server only to hold the key. Claude proposed the stack; I changed it to Android and Gemini | Stack and model terms against Google's documentation | [9b43eb8](https://github.com/kashyap-17/inkreel/commit/9b43eb8), [0ef58ff](https://github.com/kashyap-17/inkreel/commit/0ef58ff) |
-| 7 Nov | Rebuilt words first | My correction: the first screen described only photos, against the plan | Clicked through in Chrome | [1c400e1](https://github.com/kashyap-17/inkreel/commit/1c400e1) |
-| 8 Nov | Inkreel splits the writing, not the person | My correction: people write before they know which photos they have | Unit tests for sentence splitting; checked in Chrome | [d890f0c](https://github.com/kashyap-17/inkreel/commit/d890f0c) |
-| 8 Nov | Photo search instead of photo descriptions | My proposal: embeddings scale to any number of photos; an LLM rewrites feelings into what a camera would see | Research on text-to-image retrieval (sources in `docs/decisions.md`) | [f6cbf9c](https://github.com/kashyap-17/inkreel/commit/f6cbf9c) |
-| 10 Nov | Core loop end to end; "moments" replaced by stacks of near-identical shots | My call, from my own album: good, different shots fell within minutes of each other | 61 unit tests; the whole flow in Chrome | [0f4976b](https://github.com/kashyap-17/inkreel/commit/0f4976b) |
-| 13 Nov | Photo errors reported; stanzas kept; several readings per line | My first phone test: photos failed to open, a couplet was split, searches invented details; several readings per line was my idea | Error reports in the server log; 74 unit tests; the full flow in Chrome | [904e60b](https://github.com/kashyap-17/inkreel/commit/904e60b), [9b932e2](https://github.com/kashyap-17/inkreel/commit/9b932e2), [3f96e7f](https://github.com/kashyap-17/inkreel/commit/3f96e7f) |
-| 16 Nov | Photo count control; more photos than lines; weak photos set aside | My review of the copy: "add just the photos you want" didn't hold for short captions; I asked for blurry photos to be set aside | 90 unit tests; Chrome runs with drawn test photos | [35cca94](https://github.com/kashyap-17/inkreel/commit/35cca94), [81e3a8d](https://github.com/kashyap-17/inkreel/commit/81e3a8d), [6f8157a](https://github.com/kashyap-17/inkreel/commit/6f8157a) |
-| 16 Nov | Browser tests saved in the repo | I asked for tests that can be repeated; earlier run-throughs were throwaway scripts | Caught an empty "Add a photo" list on the first run | [d3e26c6](https://github.com/kashyap-17/inkreel/commit/d3e26c6) |
-| 16 Nov | Matching that never gets stuck | My phone test: matching took about 10 minutes while Gemini was busy; I asked for a progress bar | Server log per call; next phone test matched in 8 s | [8f688ba](https://github.com/kashyap-17/inkreel/commit/8f688ba), [e19ca20](https://github.com/kashyap-17/inkreel/commit/e19ca20), [8425050](https://github.com/kashyap-17/inkreel/commit/8425050) |
-| 16 Nov | Picked photos copied before decoding | Android withdrew access partway through (up to 28 of 32 photos failed) | Reproduced in Chrome: 4 of 30 before, 30 of 30 after | [9bf8ede](https://github.com/kashyap-17/inkreel/commit/9bf8ede) |
-| 16 Nov | Write with Inkreel; invite code on the start screen | A way in for people without writing; moving the invite code to the start was my call | 15 browser tests; one live draft | [3ecc9e3](https://github.com/kashyap-17/inkreel/commit/3ecc9e3) |
-| 16–17 Nov | Draft prompt, versions 2 to 11 | I rejected drafts that listed my answers back and set the new direction: thoughts as hints, places as hashtags, sources on every line | Each version run on the same answer sets; outputs in `web/experiments/` | [ed8ba69](https://github.com/kashyap-17/inkreel/commit/ed8ba69), [12b245d](https://github.com/kashyap-17/inkreel/commit/12b245d), [bcd2136](https://github.com/kashyap-17/inkreel/commit/bcd2136), [4ea2457](https://github.com/kashyap-17/inkreel/commit/4ea2457) |
-| 17 Nov | Backup requests for photo indexing | My phone test: matching stalled at "23 of 29" on one hung request | Unit tests for backups; real matching in 23 s | [ab2f3bc](https://github.com/kashyap-17/inkreel/commit/ab2f3bc) |
-| 17 Nov | Flow and architecture diagrams as built | The plan's diagrams were out of date | Checked against the code | [df1b5a9](https://github.com/kashyap-17/inkreel/commit/df1b5a9) |
-| 3–4 Dec | Look-alike shots taken seconds apart count as one scene; photos the phone refuses are retried and can be picked again | My phone recording: one line got two near-identical shots, and 4 of 22 photos were refused; the next run's test record showed the first threshold (0.9) was just too high, and I chose 0.85 | 128 unit tests, 16 browser tests; thresholds from similarities measured on my phone | [9d71836](https://github.com/kashyap-17/inkreel/commit/9d71836), [7236381](https://github.com/kashyap-17/inkreel/commit/7236381), [a55bb10](https://github.com/kashyap-17/inkreel/commit/a55bb10) |
-
-## AI assistance
-
-**Tools.** I built Inkreel with the assistance of [Claude Code](https://claude.com/claude-code) (Anthropic's coding agent, Claude Opus models). I set the direction, made the design decisions and tested on my phone; Claude Code generated code, tests, prompt experiments and documentation from my instructions, which I reviewed and changed. It also helped draft this README and my project report. Gemini is not an assistant here: it is the model inside the app.
-
-**What I asked for, and what I changed.** A few examples (more in `docs/devlog.md`):
-
-- Asked for an MVP stack. It assumed an iPhone and the Claude API; I chose Android, which I use, and Gemini, for cost.
-- It proposed asking questions next to each group of photos. I rejected that because it makes the flow photo-first; we checked the research on story-led photo telling and kept words first.
-- I proposed matching by search: an LLM rewrites each line for an image-embedding model, instead of describing every photo. Claude checked the research and built it.
-- It drafted captions that listed my answers back. I rejected prompt versions 2 to 8 and set the direction for 9 to 11: thoughts as hints, places as hashtags.
-- It deleted finished experiment scripts. I asked that every experiment be kept; they are now in `web/experiments/`.
-
-**How I checked the results.**
-
-- Every change runs the unit tests (`npm run check`); screen changes also run the browser tests in Chrome.
-- I tested each significant change on my phone with my own photos, with tester mode sending a record of the session to the server log, which I read with Claude.
-- It made mistakes that these checks caught: a `.gitignore` rule that hid a code folder from the first deploy; agreeing with my description of a draft before seeing my inputs (each draft is now logged); misreading a Gemini quota error (corrected in the experiment results).
-- Every reference in my reports was imported into Zotero from its DOI or ISBN record and checked against the paper. Every number in the report was checked against the development log and the test output.
-
-## Original, reused and assisted work
-
-- **Original (mine):** the idea and positioning, every design decision recorded in `docs/decisions.md`, the direction for each prompt and the verdict on its output, the phone tests, the screenshots, and the literature review.
-- **Reused:** open-source libraries under their own licences (Next.js, React, Zod, exifr, `@google/genai`, Vitest, Playwright); Google's Gemini models through their API. No code was copied from other projects.
-- **Assisted:** code, tests, prompt experiments, documentation and report drafts, produced with the assistance of Claude Code from my instructions and reviewed by me, as described above.
-
-## Additional files
-
-- `docs/`: the build plan with the flow and architecture diagrams (`plan.md`), decisions and their reasons (`decisions.md`), the development log (`devlog.md`), how it's tested (`testing.md`), and market notes (`market.md`).
-- `web/experiments/`: prompt experiments with their outputs.
-- `acad_docs/`: my literature review (Assignment 1, `lit_review/`, PDF and LaTeX) and the project report (`project_report/`, PDF and LaTeX).
-- **Not in the repository:** the report's figure images and the phone screenshots, kept on my computer; the report PDF, which includes them, is in `acad_docs/project_report/`. No ZIP file is needed.
+- `web/`: the app. `src/lib/` holds the browser-side logic (photos, words, matching, flow), `src/server/` the only code that talks to Gemini, `e2e/` the browser tests, `experiments/` the prompt experiments.
+- `docs/`: [plan](docs/plan.md) (flow, architecture, model calls), [decisions](docs/decisions.md), [testing](docs/testing.md), [market notes](docs/market.md), [development record](docs/development-record.md), [devlog](docs/devlog.md).
 
 ## Licence
 
-MIT with the Commons Clause (see `LICENSE`). You may use, copy and modify Inkreel if you keep the copyright and licence notice, but you may not sell it, or a paid product or service whose value comes entirely or mainly from it. This makes it source-available, not open source.
+MIT with the Commons Clause (see `LICENSE`): use, copy and modify it freely, but don't sell it or a service whose value comes mainly from it. Source-available, not open source.

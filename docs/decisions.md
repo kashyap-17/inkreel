@@ -238,6 +238,7 @@ Free-tier limits on the owner's project (AI Studio, 7 Nov 2026):
 - In the UK, EEA and Switzerland, the paid-service data terms apply to free use too, so prompts and replies aren't used to improve Google's products.
 - **Free tier is for the owner's own testing only.** The terms allow only Paid Services for an app made available to users in the UK, EEA or Switzerland. Before anyone else gets the invite link, move to a Cloud project with billing on. Gemma appears to be free-only on the Gemini API, so for outside users it would need another host (its weights are open, Apache 2.0).
 - **Users must be 18 or over,** and the app must not be aimed at under-18s.
+- **Update 24 Dec 2026:** the owner now lives in India, so the UK/EEA rule above no longer covers the owner's free use: free-tier prompts and replies may be used to improve Google's products and seen by human reviewers. The owner chose to stay on the free tier. Public access is by self-deploy with one's own key; invite codes from the owner go only to people told this, and not to people in the UK, EEA or Switzerland.
 
 ## Output: carousel + one caption, then text on images (7 Nov 2026; updated 13 Nov)
 

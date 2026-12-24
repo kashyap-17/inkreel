@@ -4,7 +4,7 @@ Inkreel turns a trip album with hundreds of photos and videos into shareable pos
 
 **Start here:** the last section of `docs/devlog.md` ("Where things stand": what's done, what's waiting, what's next), then `docs/plan.md` (what to build, in milestone order; building now; Milestone 0's checks run inside the app as it's built) and `docs/decisions.md` (what's decided and why).
 
-Original background, research and open questions: `acad_docs/initial_handover.md`. Where it differs from `docs/`, `docs/` is newer.
+Original background, research and open questions: `acad_docs/initial_handover.md` (local only, git-ignored; also on the `academic` branch). Where it differs from `docs/`, `docs/` is newer.
 
 ## Guiding principle
 - Build Inkreel as a real, useful product. Make every decision from a product perspective.
@@ -40,7 +40,9 @@ Original background, research and open questions: `acad_docs/initial_handover.md
 - "Inkreel" is a working name: another AI product uses it (see `docs/market.md`, "Name check"). Keep the name easy to change: no hard-coded domain, name in one config place.
 
 ## Where things go
-- `README.md`: for people visiting or reviewing the repo. Brief: what Inkreel is, project status (works, simulated, unfinished), technology stack, running or inspecting it (including your own copy with your own key), development record (significant changes, why, what was checked, commit links), AI assistance, additional files, licence. States its prose word count near the top; update the record and the count when significant changes land.
+- `README.md`: the public face of the repo, for visitors, developers and hiring managers: what Inkreel is (screenshots from `docs/images/`), how it works, engineering decisions with evidence, testing, building with an AI agent, status (works, unfinished, limits), running it (Deploy button, own key, or an invite code by message), licence. Plain text; the images carry the visuals. Update it when significant changes land.
+- `docs/development-record.md`: the dated record of significant changes (why, whose call, what was checked, commit links) and the AI-assistance notes. Add a row when a significant change lands.
+- `docs/images/`: screenshots the owner approved for the README (their own photos). Only add images the owner has approved.
 - `.claude/CLAUDE.md` (this file): rules and conventions for working in the repo.
 - `docs/decisions.md`: detailed technical decisions and their reasons, added as each one is made.
 - `docs/plan.md`: the build plan: flow, architecture, what the system may do, model calls, milestones. Follow it; update it when the plan changes.
@@ -52,7 +54,7 @@ Original background, research and open questions: `acad_docs/initial_handover.md
 - Keep a development log of meaningful AI use (prompts, decisions, what changed).
 
 ## Setup and commands
-- The app lives in `web/`; run every npm command from there. The repo root holds only `README.md`, `docs/`, `web/`, `acad_docs/` and `.claude/`; keep it that way.
+- The app lives in `web/`; run every npm command from there. The repo root holds only `README.md`, `docs/`, `web/` and `.claude/` (plus `acad_docs/` locally, git-ignored: the academic material lives on the `academic` branch); keep it that way.
 - Node 26.13.0 (`web/.nvmrc`), npm 11. Install with `npm ci` (uses the lockfile). Add packages at exact versions (`.npmrc` has `save-exact`); commit `package-lock.json`.
 - Secrets in `web/.env` (git-ignored; `web/.env.example` lists them): `GEMINI_API_KEY`, `INVITE_CODE` (optional locally, required in production), Langfuse keys. Never in code. On Vercel, the same names go in the project's environment settings.
 - Next.js 16 may differ from what you know: before using an unfamiliar Next.js API or convention, check the docs bundled in `node_modules/next/dist/docs/` and heed deprecation notices. (Next's dev server writes the same rule to `web/AGENTS.md`, which is git-ignored.)
@@ -61,7 +63,7 @@ Original background, research and open questions: `acad_docs/initial_handover.md
 - `npm run dev` · `npm run dev:phone` (reachable from a phone on the same Wi-Fi at the Mac's IP, port 3000) · `npm run check` (typecheck, lint, tests; run before saying work is done) · `npm run test:browser` (the whole flow in real Chrome; run after any change to a screen or the flow; see `docs/testing.md`) · `npm run build`.
 
 ## Folder structure
-- `docs/`: plan, decisions, market notes, devlog (see "Where things go").
+- `docs/`: plan, decisions, market notes, development record, devlog, README images (see "Where things go").
 - `web/`: the app. Config files (`package.json`, `tsconfig.json`, `next.config.ts`, `eslint.config.mjs`, `vitest.config.mts`, `vitest.experiments.mts`, `playwright.config.ts`, `.npmrc`, `.nvmrc`) sit here because the tools look for them next to `package.json`.
 - `web/e2e/`: browser tests (Playwright) and the sample photos they draw.
 - `web/experiments/`: prompt experiments against real Gemini, with their results (`npm run experiment -- <file>`; never part of `npm run check`). Keep every completed experiment and its output; test prompts on Lite first, Flash only once Lite is half decent.

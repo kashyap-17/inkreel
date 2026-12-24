@@ -252,6 +252,15 @@ Meaningful AI use during the build: what was asked, what was decided, what chang
 - **Changed (owner's call between 0.85 and 0.80):** threshold 0.85, and a part's extra photos prefer another moment (more than 2 minutes from its other photos), falling back to the same moment and then to look-alikes only when more photos are asked for than that allows. Candidates now carry the time taken.
 - **Checked:** 128 unit tests (new: the measured similarities either side of the threshold; the mug pair giving way to a photo from another moment), 16 browser tests.
 
+## 24 Dec 2026: public README, sharing without a paid tier
+
+- **Owner's goal:** share the repo publicly (LinkedIn first, Product Hunt later at most), aimed at AI engineer and AI product roles.
+- **Discussed:** Product Hunt wants products people can try at once; a hosted app on the paid Gemini tier would cost roughly $0.01–0.03 a post (third-party prices, not measured). The owner has moved to India, where free-tier prompts and replies may be used by Google and seen by reviewers, and the free tier is not allowed for apps used in the UK, EEA or Switzerland.
+- **Owner's call:** free tier only. People deploy their own copy with their own free key (Deploy button in the README), or message the owner for an invite code to the live app.
+- **Changed:** the README rewritten for a public audience (screenshots from the owner's runs, how it works, engineering decisions with evidence, testing, building with Claude Code, status); the dated record and AI-assistance notes moved to `docs/development-record.md`; ten screenshots the owner approved in `docs/images/` (status and address bars cropped; one with a stranger's back left out); `acad_docs/` moved to the `academic` branch and git-ignored on `main` (still in older commits); GitHub description updated.
+- **LinkedIn research (a separate agent, web sources):** a PDF carousel of 8–10 screenshots first, a 60–120 s captioned cut of the demo video a week later, links in the first comment. Correlational studies that disagree in places.
+- **Checked:** 128 unit tests pass; 18 browser tests listed (2 call Gemini); no screen changed. Every number in the README checked against the devlog, the test output and the code (scene threshold 0.85 in `stacks.ts`).
+
 ## Where things stand (16 Nov 2026)
 
 **Done:** the core loop for "I have writing", end to end and deployed: words with a live photo estimate → photos (working copies, stacks) → consent → matching with reasons → review (swap, move a line, caption only, fewer/more, undo) → preview (change a photo, share, copy). The draft is saved on the device. Tested once on the owner's phone with a real trip. Write with Inkreel (answers → draft traced to them → the same flow) built 16 Nov, not yet tested by the owner.
