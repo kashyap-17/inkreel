@@ -69,7 +69,7 @@ The full list, with reasons and alternatives, is in [docs/decisions.md](docs/dec
 |---|---|---|
 | **Match by search, not by describing every photo** | Captioning every photo with an LLM costs more with every photo and every query. Embedding each photo once and searching scales to any album size. The LLM only sees the few photos it checks. | Research on text-to-image retrieval; works the same for 23 photos or 500 ([f6cbf9c](https://github.com/kashyap-17/inkreel/commit/f6cbf9c)) |
 | **Split the writing in code, never with the LLM** | An LLM that splits text can quietly change it. Splitting only at sentence breaks guarantees the caption is the person's text exactly. | Unit tests on sentence splitting; a couplet split mid-stanza in the first phone test led to a stanza rule ([d890f0c](https://github.com/kashyap-17/inkreel/commit/d890f0c), [9b932e2](https://github.com/kashyap-17/inkreel/commit/9b932e2)) |
-| **Flash-Lite over Flash, with backup requests** | On a busy free API, Flash took 25 s or more and sometimes hung. Lite answers in 1.5–3.5 s. A second request goes out if the first is slow. | Matching took ~10 minutes while Gemini was busy; after the change, 7–23 s on the phone ([8f688ba](https://github.com/kashyap-17/inkreel/commit/8f688ba), [ab2f3bc](https://github.com/kashyap-17/inkreel/commit/ab2f3bc)) |
+| **Choosing the stack and models** | *One language:* photo processing has to run in the browser, so TypeScript and Next.js cover both the phone and a small stateless server; Vercel hosts it free. *One provider:* Gemini's free tier offers a multimodal embedding model and fast LLMs behind one API key. *Gemini Embedding 2:* photos and text land in the same vector space, so a search phrase is compared with a photo directly, with no step that writes a caption for each photo (ColPali was ruled out: it is built for document pages). *Flash-Lite over Flash:* in timed comparisons on the same inputs, Flash took 15–43 s and hung under load, while Lite answered in 1.5–3.5 s and drafted the same lines. A backup request goes out when a call is slow. | Timed model comparisons (16 Nov). Matching went from ~10 minutes while Gemini was busy to 7–23 s on the phone ([8f688ba](https://github.com/kashyap-17/inkreel/commit/8f688ba), [ab2f3bc](https://github.com/kashyap-17/inkreel/commit/ab2f3bc)) |
 | **Copy picked photos before decoding them** | Android withdrew file access partway through reading a large pick. | Reproduced in Chrome: 4 of 30 photos read before, 30 of 30 after ([9bf8ede](https://github.com/kashyap-17/inkreel/commit/9bf8ede), [7236381](https://github.com/kashyap-17/inkreel/commit/7236381)) |
 | **One photo per scene** | Shots taken seconds apart are stacked by time and perceptual hash; after indexing, stacks whose embeddings are ≥ 0.85 similar count as one scene. | A phone run gave one line two near-identical shots; the next run's similarities showed 0.9 was too strict ([9d71836](https://github.com/kashyap-17/inkreel/commit/9d71836), [a55bb10](https://github.com/kashyap-17/inkreel/commit/a55bb10)) |
 | **Drafts treat your thoughts as hints, and show their sources** | Early prompts listed the answers back; later ones invented small facts. Each line now shows which thoughts it came from, and named places become hashtags. | Prompt versions 2 to 11 run on the same answer sets, every output kept in [web/experiments/](web/experiments/) |
@@ -88,18 +88,9 @@ The full list, with reasons and alternatives, is in [docs/decisions.md](docs/dec
 
 How to repeat it: [docs/testing.md](docs/testing.md).
 
-## Built with an AI coding agent
+## How it was built
 
-I built Inkreel with [Claude Code](https://claude.com/claude-code). I set the direction, made the product and design decisions, and tested every significant change on my phone; Claude Code wrote most of the code, tests and prompt experiments from my instructions, and I reviewed and corrected them. Gemini is the model inside the app.
-
-A few of my calls that changed the build:
-
-- Words first. A proposal to ask questions next to each group of photos made the flow photo-first again; I rejected it.
-- Matching by search, an LLM writing photo searches for an embedding model, was my idea.
-- I rejected draft prompts 2 to 8, which listed my answers back, and set the direction for 9 to 11.
-- Every prompt experiment is kept with its output, so a prompt change can be compared on the same inputs.
-
-The dated record of changes, whose call each was and how it was checked: [docs/development-record.md](docs/development-record.md). The working log: [docs/devlog.md](docs/devlog.md).
+Built by me with [Claude Code](https://claude.com/claude-code) as the coding agent: I made the product, design and AI decisions and tested on my phone; the agent wrote much of the code and tests to my direction. Every change, why it was made and how it was checked: [docs/development-record.md](docs/development-record.md).
 
 ## Status
 
