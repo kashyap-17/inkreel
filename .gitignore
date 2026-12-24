@@ -164,11 +164,12 @@ watch-history.json
 *.JPG
 *.JPEG
 
-# Academic material: module notes (third-party, large) and LaTeX build files
-acad_docs/IIS-notes-*.pdf
-acad_docs/**/build/
-# The project report's figure images (copies of phone screenshots); the built PDF is committed
-acad_docs/project_report/figures/
+# Academic material: kept on the `academic` branch and locally, not on main
+/acad_docs/
+
+# Screenshots chosen for the README (the owner's own photos, approved for publishing)
+!/docs/images/
+!/docs/images/*.jpg
 
 # Next.js and Vercel
 next-env.d.ts
