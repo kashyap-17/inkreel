@@ -12,7 +12,7 @@ Write a few lines about your photos, or a whole poem. Inkreel finds the photo in
 </p>
 <p align="center"><sub>Real runs on an Android phone with my own photos: write → matches with reasons → swap any photo → post.</sub></p>
 
-**Try it:** deploy your own copy with your own free Gemini key in a couple of minutes (below), or message me for an invite code to the live app.
+**Try it:** deploy your own copy with your own free Gemini key in a couple of minutes (below), or message me for an invite code to the live app. Best on an Android phone in Chrome; also works in Chrome on a computer (sharing works best on a phone). Not yet tested on iPhone.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fkashyap-17%2Finkreel&root-directory=web&project-name=inkreel&env=GEMINI_API_KEY,INVITE_CODE&envDescription=GEMINI_API_KEY%3A%20your%20key%20from%20Google%20AI%20Studio.%20INVITE_CODE%3A%20a%20long%20code%20you%20choose%3B%20you%20enter%20it%20on%20the%20start%20screen.&envLink=https%3A%2F%2Faistudio.google.com%2Fapikey)
 
