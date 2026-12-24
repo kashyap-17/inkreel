@@ -5,12 +5,13 @@
 Write a few lines about your photos, or a whole poem. Inkreel finds the photo in your album that fits each line, tells you why it picked it, and gives you a carousel and caption ready to post. Your words are never reworded, and anything the AI writes is marked.
 
 <p align="center">
-  <img src="docs/images/02-your-words.jpg" width="200" alt="Your words: a short poem typed into Inkreel">
-  <img src="docs/images/03-matches.jpg" width="200" alt="Your matches: each line with the photo Inkreel picked and a one-line reason">
-  <img src="docs/images/04-swap.jpg" width="200" alt="Choose another photo: Inkreel's next picks with reasons, photos from around then, and the rest of the album">
-  <img src="docs/images/05-post.jpg" width="200" alt="Your post: the carousel in the order of the writing, with the caption">
+  <img src="docs/images/02-your-words.jpg" width="160" alt="I have writing: a short poem typed into Inkreel">
+  <img src="docs/images/07-lines.jpg" width="160" alt="Write with Inkreel: drafted lines, each showing which of your thoughts it came from, with your own words highlighted">
+  <img src="docs/images/03-matches.jpg" width="160" alt="Your matches: each line with the photo Inkreel picked and a one-line reason">
+  <img src="docs/images/04-swap.jpg" width="160" alt="Choose another photo: Inkreel's next picks with reasons, photos from around then, and the rest of the album">
+  <img src="docs/images/05-post.jpg" width="160" alt="Your post: the carousel in the order of the writing, with the caption">
 </p>
-<p align="center"><sub>Real runs on an Android phone with my own photos: write → matches with reasons → swap any photo → post.</sub></p>
+<p align="center"><sub>Real runs on an Android phone with my own photos: your own writing, or lines drafted with Inkreel → matches with reasons → swap any photo → post.</sub></p>
 
 **Try it:** deploy your own copy with your own free Gemini key in a couple of minutes (below), or message me for an invite code to the live app. Best on an Android phone in Chrome; also works in Chrome on a computer (sharing works best on a phone). Not yet tested on iPhone.
 
@@ -25,7 +26,6 @@ Most AI photo tools start from the photos and write the words for you. The resul
 <p align="center">
   <img src="docs/images/01-start.jpg" width="190" alt="Start screen with two choices: I have writing, and Write with Inkreel">
   <img src="docs/images/06-answers.jpg" width="190" alt="Write with Inkreel: four short prompts answered with a few words each">
-  <img src="docs/images/07-lines.jpg" width="190" alt="Drafted lines, each showing which of your thoughts it came from, with your own words highlighted">
   <img src="docs/images/08-consent.jpg" width="190" alt="Before anything is sent: what goes to Google's Gemini, and a match-by-hand option">
 </p>
 
